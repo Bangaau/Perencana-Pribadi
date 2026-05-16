@@ -2,8 +2,17 @@
 <html lang="id">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
     <title>Jadwal Perencanaan Pribadi</title>
+    
+    <!-- PWA & iOS Meta Tags -->
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="apple-mobile-web-app-title" content="Perencana">
+    <link rel="apple-touch-icon" href="https://cdn-icons-png.flaticon.com/512/825/825501.png">
+    <!-- Inline Manifest for PWA capability -->
+    <link rel="manifest" href="data:application/manifest+json;charset=utf-8,%7B%22name%22%3A%22Perencana%20Pribadi%22%2C%22short_name%22%3A%22Perencana%22%2C%22display%22%3A%22standalone%22%2C%22background_color%22%3A%22%230f172a%22%2C%22theme_color%22%3A%22%233b82f6%22%2C%22icons%22%3A%5B%7B%22src%22%3A%22https%3A%2F%2Fcdn-icons-png.flaticon.com%2F512%2F825%2F825501.png%22%2C%22sizes%22%3A%22512x512%22%2C%22type%22%3A%22image%2Fpng%22%7D%5D%7D">
+
     <!-- Tailwind CSS -->
     <script src="https://cdn.tailwindcss.com"></script>
     <!-- Lucide Icons -->
@@ -28,18 +37,12 @@
         }
     </script>
     <style>
-        body { font-family: 'Inter', sans-serif; }
-        /* Custom Scrollbar for dark theme */
+        body { font-family: 'Inter', sans-serif; -webkit-tap-highlight-color: transparent; }
         ::-webkit-scrollbar { width: 8px; }
         ::-webkit-scrollbar-track { background: #0f172a; }
         ::-webkit-scrollbar-thumb { background: #334155; border-radius: 4px; }
         ::-webkit-scrollbar-thumb:hover { background: #475569; }
-        
-        /* Time Input Styling for Dark Mode */
-        input[type="time"]::-webkit-calendar-picker-indicator {
-            filter: invert(1);
-            cursor: pointer;
-        }
+        input[type="time"]::-webkit-calendar-picker-indicator { filter: invert(1); cursor: pointer; }
     </style>
 </head>
 <body class="bg-dark text-slate-200 min-h-screen flex flex-col selection:bg-primary selection:text-white">
@@ -48,49 +51,57 @@
     <nav class="bg-card border-b border-slate-700 sticky top-0 z-40">
         <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
             <div class="flex items-center justify-between h-16">
-                <div class="flex items-center gap-3">
-                    <div class="p-2 bg-primary/20 rounded-lg text-primary">
+                <div class="flex items-center gap-2 sm:gap-3">
+                    <div class="p-1.5 sm:p-2 bg-primary/20 rounded-lg text-primary">
                         <i data-lucide="calendar-clock"></i>
                     </div>
-                    <span class="font-bold text-xl tracking-tight">Perencana Pribadi</span>
+                    <span class="font-bold text-lg sm:text-xl tracking-tight hidden sm:block">Perencana Pribadi</span>
+                    <span class="font-bold text-lg tracking-tight sm:hidden">Perencana</span>
                 </div>
-                <div>
-                    <button id="btn-request-notif" onclick="requestNotificationPermission()" class="hidden md:flex items-center gap-2 px-4 py-2 bg-slate-700 hover:bg-slate-600 rounded-lg text-sm font-medium transition-colors">
-                        <i data-lucide="bell-ring" class="w-4 h-4"></i>
-                        <span>Aktifkan Notifikasi</span>
+                <div class="flex items-center gap-2">
+                    <!-- Wake Lock Toggle -->
+                    <button id="btn-wakelock" onclick="toggleWakeLock()" class="flex items-center gap-2 px-3 py-2 bg-slate-700 hover:bg-slate-600 rounded-lg text-xs sm:text-sm font-medium transition-colors" title="Jaga layar agar tidak mati">
+                        <i id="icon-wakelock" data-lucide="monitor-off" class="w-4 h-4 text-slate-400"></i>
+                        <span class="hidden md:inline">Layar Nyala</span>
                     </button>
-                    <!-- Mobile Icon Only -->
-                    <button onclick="requestNotificationPermission()" class="md:hidden p-2 bg-slate-700 rounded-lg text-slate-300">
-                        <i data-lucide="bell-ring" class="w-5 h-5"></i>
+                    <!-- Notification Toggle -->
+                    <button id="btn-request-notif" onclick="requestNotificationPermission()" class="flex items-center gap-2 px-3 py-2 bg-slate-700 hover:bg-slate-600 rounded-lg text-xs sm:text-sm font-medium transition-colors">
+                        <i id="icon-notif" data-lucide="bell-off" class="w-4 h-4 text-rose-400"></i>
+                        <span class="hidden md:inline" id="text-notif">Notifikasi Mati</span>
                     </button>
                 </div>
             </div>
         </div>
     </nav>
 
+    <!-- Info Banner for Mobile -->
+    <div id="mobile-banner" class="bg-amber-500/10 border-b border-amber-500/20 text-amber-200/80 px-4 py-2 text-xs text-center hidden">
+        <strong>Pengguna iOS:</strong> Tambahkan ke Layar Utama (Add to Home Screen) agar alarm berfungsi optimal.
+    </div>
+
     <!-- Main Content Grid -->
-    <main class="flex-grow max-w-7xl mx-auto w-full px-4 sm:px-6 lg:px-8 py-8 grid grid-cols-1 lg:grid-cols-12 gap-8">
+    <main class="flex-grow max-w-7xl mx-auto w-full px-4 sm:px-6 lg:px-8 py-6 grid grid-cols-1 lg:grid-cols-12 gap-6">
         
         <!-- Left Column: To-Do List -->
         <section class="lg:col-span-5 flex flex-col gap-6">
             <!-- Add Task Form -->
-            <div class="bg-card rounded-2xl p-6 border border-slate-700 shadow-xl">
-                <h2 class="text-lg font-semibold mb-4 flex items-center gap-2">
+            <div class="bg-card rounded-2xl p-5 sm:p-6 border border-slate-700 shadow-xl">
+                <h2 class="text-base sm:text-lg font-semibold mb-4 flex items-center gap-2">
                     <i data-lucide="check-square" class="w-5 h-5 text-accent"></i>
                     Tambah Tugas Baru
                 </h2>
                 <form id="form-todo" class="space-y-4">
                     <div>
-                        <input type="text" id="todo-text" required placeholder="Apa yang ingin dikerjakan?" class="w-full bg-slate-900 border border-slate-600 rounded-lg px-4 py-2.5 text-sm focus:outline-none focus:border-primary focus:ring-1 focus:ring-primary transition-all placeholder-slate-500">
+                        <input type="text" id="todo-text" required placeholder="Apa yang ingin dikerjakan?" class="w-full bg-slate-900 border border-slate-600 rounded-lg px-4 py-2.5 text-sm focus:outline-none focus:border-primary focus:ring-1 focus:ring-primary transition-all">
                     </div>
-                    <div class="grid grid-cols-2 gap-4">
-                        <select id="todo-category" class="bg-slate-900 border border-slate-600 rounded-lg px-4 py-2.5 text-sm focus:outline-none focus:border-primary">
+                    <div class="grid grid-cols-2 gap-3 sm:gap-4">
+                        <select id="todo-category" class="bg-slate-900 border border-slate-600 rounded-lg px-3 py-2.5 text-sm focus:outline-none focus:border-primary">
                             <option value="Pekerjaan">Pekerjaan</option>
                             <option value="Pribadi">Pribadi</option>
                             <option value="Belajar">Belajar</option>
                             <option value="Lainnya">Lainnya</option>
                         </select>
-                        <select id="todo-priority" class="bg-slate-900 border border-slate-600 rounded-lg px-4 py-2.5 text-sm focus:outline-none focus:border-primary">
+                        <select id="todo-priority" class="bg-slate-900 border border-slate-600 rounded-lg px-3 py-2.5 text-sm focus:outline-none focus:border-primary">
                             <option value="Tinggi">Prioritas Tinggi</option>
                             <option value="Sedang" selected>Prioritas Sedang</option>
                             <option value="Rendah">Prioritas Rendah</option>
@@ -100,54 +111,54 @@
                         <label class="block text-xs text-slate-400 mb-1">Setel Alarm (Opsional)</label>
                         <input type="time" id="todo-alarm" class="w-full bg-slate-900 border border-slate-600 rounded-lg px-4 py-2.5 text-sm focus:outline-none focus:border-primary">
                     </div>
-                    <button type="submit" class="w-full bg-primary hover:bg-blue-600 text-white font-medium py-2.5 rounded-lg transition-colors flex justify-center items-center gap-2">
+                    <button type="submit" class="w-full bg-primary hover:bg-blue-600 active:bg-blue-700 text-white font-medium py-2.5 rounded-lg transition-colors flex justify-center items-center gap-2">
                         <i data-lucide="plus" class="w-4 h-4"></i> Tambah Tugas
                     </button>
                 </form>
             </div>
 
             <!-- Task List -->
-            <div class="bg-card rounded-2xl p-6 border border-slate-700 shadow-xl flex-grow">
-                <h2 class="text-lg font-semibold mb-4 flex items-center justify-between">
+            <div class="bg-card rounded-2xl p-5 sm:p-6 border border-slate-700 shadow-xl flex-grow">
+                <h2 class="text-base sm:text-lg font-semibold mb-4 flex items-center justify-between">
                     <span class="flex items-center gap-2">
                         <i data-lucide="list-todo" class="w-5 h-5 text-accent"></i> Daftar Tugas
                     </span>
                     <span id="task-count" class="text-xs bg-slate-700 px-2 py-1 rounded-md">0</span>
                 </h2>
                 <div id="todo-list" class="space-y-3 max-h-[500px] overflow-y-auto pr-2">
-                    <!-- Tasks will be generated here -->
+                    <!-- Tasks logic -->
                 </div>
             </div>
         </section>
 
         <!-- Right Column: Time Blocking -->
         <section class="lg:col-span-7 flex flex-col">
-            <div class="bg-card rounded-2xl p-6 border border-slate-700 shadow-xl flex-grow">
+            <div class="bg-card rounded-2xl p-5 sm:p-6 border border-slate-700 shadow-xl flex-grow">
                 <div class="flex items-center justify-between mb-6">
-                    <h2 class="text-lg font-semibold flex items-center gap-2">
+                    <h2 class="text-base sm:text-lg font-semibold flex items-center gap-2">
                         <i data-lucide="clock" class="w-5 h-5 text-primary"></i>
-                        Time Blocking (06:00 - 22:00)
+                        Time Blocking
                     </h2>
-                    <span id="current-time" class="font-mono text-primary font-bold bg-primary/10 px-3 py-1 rounded-lg">--:--</span>
+                    <span id="current-time" class="font-mono text-primary font-bold bg-primary/10 px-3 py-1 rounded-lg text-sm sm:text-base">--:--</span>
                 </div>
                 
-                <div class="space-y-4 max-h-[750px] overflow-y-auto pr-2" id="time-blocks-container">
-                    <!-- Time blocks generated via JS -->
+                <div class="space-y-3 max-h-[750px] overflow-y-auto pr-2" id="time-blocks-container">
+                    <!-- Time blocks -->
                 </div>
             </div>
         </section>
 
     </main>
 
-    <!-- Alarm Modal (Hidden by default) -->
+    <!-- Alarm Modal -->
     <div id="alarm-modal" class="fixed inset-0 bg-black/80 backdrop-blur-sm z-50 hidden flex items-center justify-center p-4">
-        <div class="bg-card border border-slate-700 rounded-2xl p-8 max-w-sm w-full shadow-2xl text-center animate-bounce-slow">
-            <div class="w-20 h-20 bg-rose-500/20 text-rose-500 rounded-full flex items-center justify-center mx-auto mb-6 animate-pulse">
-                <i data-lucide="bell-ring" class="w-10 h-10"></i>
+        <div class="bg-card border border-slate-700 rounded-2xl p-6 sm:p-8 max-w-sm w-full shadow-2xl text-center animate-bounce-slow">
+            <div class="w-16 h-16 sm:w-20 sm:h-20 bg-rose-500/20 text-rose-500 rounded-full flex items-center justify-center mx-auto mb-6 animate-pulse">
+                <i data-lucide="bell-ring" class="w-8 h-8 sm:w-10 sm:h-10"></i>
             </div>
-            <h3 class="text-2xl font-bold text-white mb-2" id="alarm-title">Waktunya Tiba!</h3>
-            <p class="text-slate-300 mb-8" id="alarm-message">Alarm untuk kegiatan Anda sedang berbunyi.</p>
-            <button onclick="dismissAlarm()" class="w-full bg-rose-600 hover:bg-rose-700 text-white font-bold py-3 px-4 rounded-xl transition-all shadow-[0_0_15px_rgba(225,29,72,0.5)]">
+            <h3 class="text-xl sm:text-2xl font-bold text-white mb-2" id="alarm-title">Waktunya Tiba!</h3>
+            <p class="text-sm sm:text-base text-slate-300 mb-8" id="alarm-message">Alarm untuk kegiatan Anda sedang berbunyi.</p>
+            <button onclick="dismissAlarm()" class="w-full bg-rose-600 hover:bg-rose-700 active:scale-95 text-white font-bold py-3 px-4 rounded-xl transition-all shadow-[0_0_15px_rgba(225,29,72,0.5)]">
                 Matikan Alarm
             </button>
         </div>
@@ -155,20 +166,22 @@
 
     <!-- Scripts -->
     <script>
-        // Initialize Lucide Icons
         lucide.createIcons();
 
         // State Management
         let todos = JSON.parse(localStorage.getItem('planner_todos')) || [];
         let schedule = JSON.parse(localStorage.getItem('planner_schedule')) || generateEmptySchedule();
-        
-        // Audio Context for Alarm Sound (Browser native, no external assets needed)
         let audioCtx;
         let alarmInterval;
-        let activeAlarmIds = new Set(); // Keep track of alarms currently ringing
+        let activeAlarmIds = new Set();
+        let wakeLockObj = null;
+
+        // Detect Mobile for Banner
+        if (/iPhone|iPad|iPod|Android/i.test(navigator.userAgent)) {
+            document.getElementById('mobile-banner').classList.remove('hidden');
+        }
 
         // --- Core Functions ---
-
         function generateEmptySchedule() {
             const blocks = [];
             for (let i = 6; i <= 22; i++) {
@@ -183,11 +196,55 @@
             localStorage.setItem('planner_schedule', JSON.stringify(schedule));
         }
 
-        // --- To-Do List Logic ---
+        // --- Wake Lock Logic (Mencegah Layar Mati di HP) ---
+        async function toggleWakeLock() {
+            if (!('wakeLock' in navigator)) {
+                alert("Browser Anda tidak mendukung fitur menjaga layar tetap menyala.");
+                return;
+            }
+            try {
+                if (wakeLockObj !== null) {
+                    await wakeLockObj.release();
+                    wakeLockObj = null;
+                    updateWakeLockUI(false);
+                } else {
+                    wakeLockObj = await navigator.wakeLock.request('screen');
+                    updateWakeLockUI(true);
+                    
+                    // Re-acquire lock if page becomes visible again
+                    document.addEventListener('visibilitychange', async () => {
+                        if (wakeLockObj !== null && document.visibilityState === 'visible') {
+                            wakeLockObj = await navigator.wakeLock.request('screen');
+                        }
+                    });
+                }
+            } catch (err) {
+                console.error("Gagal mengaktifkan Wake Lock:", err);
+                alert("Gagal menahan layar menyala. Pastikan baterei tidak dalam mode hemat maksimum.");
+            }
+        }
 
+        function updateWakeLockUI(isActive) {
+            const btn = document.getElementById('btn-wakelock');
+            const icon = document.getElementById('icon-wakelock');
+            if (isActive) {
+                btn.classList.replace('bg-slate-700', 'bg-amber-600');
+                btn.classList.replace('hover:bg-slate-600', 'hover:bg-amber-500');
+                icon.setAttribute('data-lucide', 'monitor');
+                icon.classList.replace('text-slate-400', 'text-white');
+            } else {
+                btn.classList.replace('bg-amber-600', 'bg-slate-700');
+                btn.classList.replace('hover:bg-amber-500', 'hover:bg-slate-600');
+                icon.setAttribute('data-lucide', 'monitor-off');
+                icon.classList.replace('text-white', 'text-slate-400');
+            }
+            lucide.createIcons();
+        }
+
+        // --- To-Do List Logic ---
         document.getElementById('form-todo').addEventListener('submit', (e) => {
             e.preventDefault();
-            initAudio(); // Initialize audio context on first interaction
+            initAudio(); 
 
             const text = document.getElementById('todo-text').value;
             const category = document.getElementById('todo-category').value;
@@ -196,32 +253,16 @@
 
             todos.push({
                 id: Date.now().toString(),
-                text,
-                category,
-                priority,
-                alarmTime,
-                completed: false,
-                triggered: false
+                text, category, priority, alarmTime, completed: false, triggered: false
             });
 
-            saveData();
-            renderTodos();
-            e.target.reset();
+            saveData(); renderTodos(); e.target.reset();
         });
 
-        function deleteTodo(id) {
-            todos = todos.filter(t => t.id !== id);
-            saveData();
-            renderTodos();
-        }
-
+        function deleteTodo(id) { todos = todos.filter(t => t.id !== id); saveData(); renderTodos(); }
         function toggleTodo(id) {
             const todo = todos.find(t => t.id === id);
-            if (todo) {
-                todo.completed = !todo.completed;
-                saveData();
-                renderTodos();
-            }
+            if (todo) { todo.completed = !todo.completed; saveData(); renderTodos(); }
         }
 
         function renderTodos() {
@@ -229,41 +270,33 @@
             const count = document.getElementById('task-count');
             list.innerHTML = '';
             
-            // Sort: Incomplete first, then by priority (Tinggi > Sedang > Rendah)
             const priorityWeight = { 'Tinggi': 3, 'Sedang': 2, 'Rendah': 1 };
             const sortedTodos = [...todos].sort((a, b) => {
-                if (a.completed === b.completed) {
-                    return priorityWeight[b.priority] - priorityWeight[a.priority];
-                }
+                if (a.completed === b.completed) return priorityWeight[b.priority] - priorityWeight[a.priority];
                 return a.completed ? 1 : -1;
             });
 
             count.innerText = todos.length;
-
-            if(sortedTodos.length === 0) {
-                list.innerHTML = `<div class="text-center text-slate-500 py-8 text-sm">Belum ada tugas. Tambahkan sekarang!</div>`;
-                return;
-            }
+            if(sortedTodos.length === 0) { list.innerHTML = `<div class="text-center text-slate-500 py-8 text-sm">Belum ada tugas.</div>`; return; }
 
             sortedTodos.forEach(todo => {
                 const priorityColor = todo.priority === 'Tinggi' ? 'text-rose-400 bg-rose-400/10' : 
-                                      todo.priority === 'Sedang' ? 'text-amber-400 bg-amber-400/10' : 
-                                      'text-emerald-400 bg-emerald-400/10';
+                                      todo.priority === 'Sedang' ? 'text-amber-400 bg-amber-400/10' : 'text-emerald-400 bg-emerald-400/10';
 
                 const html = `
-                    <div class="flex items-start gap-3 p-3 rounded-xl border border-slate-700 bg-slate-800/50 hover:bg-slate-800 transition-colors ${todo.completed ? 'opacity-60 grayscale' : ''}">
-                        <button onclick="toggleTodo('${todo.id}')" class="mt-1 flex-shrink-0 text-slate-400 hover:text-primary transition-colors">
+                    <div class="flex items-start gap-3 p-3 rounded-xl border border-slate-700 bg-slate-800/50 hover:bg-slate-800 transition-colors ${todo.completed ? 'opacity-50 grayscale' : ''}">
+                        <button onclick="toggleTodo('${todo.id}')" class="mt-1 flex-shrink-0 text-slate-400 hover:text-primary active:scale-90 transition-all">
                             <i data-lucide="${todo.completed ? 'check-square' : 'square'}" class="w-5 h-5 ${todo.completed ? 'text-primary' : ''}"></i>
                         </button>
                         <div class="flex-grow min-w-0">
                             <h4 class="text-sm font-medium text-slate-200 truncate ${todo.completed ? 'line-through text-slate-500' : ''}">${todo.text}</h4>
-                            <div class="flex flex-wrap items-center gap-2 mt-1.5">
+                            <div class="flex flex-wrap items-center gap-1.5 mt-2">
                                 <span class="text-[10px] px-2 py-0.5 rounded-full bg-slate-700 text-slate-300 border border-slate-600">${todo.category}</span>
                                 <span class="text-[10px] px-2 py-0.5 rounded-full border border-slate-700 ${priorityColor}">${todo.priority}</span>
                                 ${todo.alarmTime ? `<span class="text-[10px] px-2 py-0.5 rounded-full bg-primary/10 text-primary border border-primary/20 flex items-center gap-1"><i data-lucide="bell" class="w-3 h-3"></i> ${todo.alarmTime}</span>` : ''}
                             </div>
                         </div>
-                        <button onclick="deleteTodo('${todo.id}')" class="text-slate-500 hover:text-rose-500 transition-colors p-1">
+                        <button onclick="deleteTodo('${todo.id}')" class="text-slate-500 hover:text-rose-500 p-1 active:scale-90 transition-all">
                             <i data-lucide="trash-2" class="w-4 h-4"></i>
                         </button>
                     </div>
@@ -274,11 +307,9 @@
         }
 
         // --- Time Blocking Logic ---
-
         function updateScheduleItem(index, field, value) {
-            initAudio(); // Require interaction
+            initAudio(); 
             schedule[index][field] = value;
-            // If user changes alarm time, reset trigger
             if (field === 'alarmTime') schedule[index].triggered = false; 
             saveData();
         }
@@ -286,19 +317,18 @@
         function renderSchedule() {
             const container = document.getElementById('time-blocks-container');
             container.innerHTML = '';
-
             schedule.forEach((block, index) => {
                 const html = `
-                    <div class="flex flex-col sm:flex-row gap-3 p-3 rounded-xl border border-slate-700 bg-slate-800/30 hover:bg-slate-800/80 transition-colors group">
-                        <div class="w-20 flex-shrink-0 flex items-center font-bold text-slate-400 group-hover:text-primary transition-colors">
+                    <div class="flex flex-col sm:flex-row gap-2 sm:gap-3 p-3 rounded-xl border border-slate-700 bg-slate-800/30 hover:bg-slate-800/80 transition-colors group">
+                        <div class="w-16 sm:w-20 flex-shrink-0 flex items-center font-bold text-slate-400 group-hover:text-primary transition-colors text-sm sm:text-base">
                             ${block.hour}
                         </div>
                         <div class="flex-grow">
                             <input type="text" value="${block.activity}" onchange="updateScheduleItem(${index}, 'activity', this.value)" placeholder="Rencana kegiatan..." class="w-full bg-transparent border-b border-slate-700 focus:border-primary px-2 py-1 text-sm focus:outline-none transition-colors">
                         </div>
-                        <div class="flex items-center gap-2 sm:w-40 flex-shrink-0">
+                        <div class="flex items-center gap-2 sm:w-36 flex-shrink-0 mt-2 sm:mt-0">
                             <i data-lucide="bell" class="w-4 h-4 text-slate-500"></i>
-                            <input type="time" value="${block.alarmTime}" onchange="updateScheduleItem(${index}, 'alarmTime', this.value)" class="bg-slate-900 border border-slate-600 rounded-md px-2 py-1 text-xs focus:outline-none focus:border-primary w-full text-slate-300">
+                            <input type="time" value="${block.alarmTime}" onchange="updateScheduleItem(${index}, 'alarmTime', this.value)" class="bg-slate-900 border border-slate-600 rounded-md px-2 py-1.5 text-xs focus:outline-none focus:border-primary w-full text-slate-300">
                         </div>
                     </div>
                 `;
@@ -308,95 +338,107 @@
         }
 
         // --- Alarm & Notification Logic ---
-
         function initAudio() {
             if (!audioCtx) {
                 const AudioContext = window.AudioContext || window.webkitAudioContext;
-                if (AudioContext) {
-                    audioCtx = new AudioContext();
-                }
+                if (AudioContext) audioCtx = new AudioContext();
             }
         }
 
         function playAlarmSound() {
             if (!audioCtx) initAudio();
             if (audioCtx && audioCtx.state === 'suspended') audioCtx.resume();
-            
-            // Prevent multiple intervals
             if (alarmInterval) return;
 
             alarmInterval = setInterval(() => {
                 if(!audioCtx) return;
                 const osc = audioCtx.createOscillator();
                 const gainNode = audioCtx.createGain();
-                
                 osc.connect(gainNode);
                 gainNode.connect(audioCtx.destination);
-                
                 osc.type = 'square';
                 osc.frequency.setValueAtTime(880, audioCtx.currentTime); // Note A5
-                
                 gainNode.gain.setValueAtTime(0, audioCtx.currentTime);
                 gainNode.gain.linearRampToValueAtTime(0.1, audioCtx.currentTime + 0.05);
                 gainNode.gain.linearRampToValueAtTime(0, audioCtx.currentTime + 0.2);
-                
                 osc.start(audioCtx.currentTime);
                 osc.stop(audioCtx.currentTime + 0.25);
-            }, 600); // Repeat every 600ms
+            }, 600);
         }
 
         function stopAlarmSound() {
-            if (alarmInterval) {
-                clearInterval(alarmInterval);
-                alarmInterval = null;
+            if (alarmInterval) { clearInterval(alarmInterval); alarmInterval = null; }
+        }
+
+        function updateNotifUI(isGranted) {
+            const btn = document.getElementById('btn-request-notif');
+            const icon = document.getElementById('icon-notif');
+            const text = document.getElementById('text-notif');
+            
+            if (isGranted) {
+                btn.classList.replace('bg-slate-700', 'bg-emerald-600');
+                btn.classList.replace('hover:bg-slate-600', 'hover:bg-emerald-500');
+                icon.setAttribute('data-lucide', 'bell-ring');
+                icon.classList.replace('text-rose-400', 'text-white');
+                if(text) text.innerText = 'Notif Aktif';
+            } else {
+                btn.classList.replace('bg-emerald-600', 'bg-slate-700');
+                btn.classList.replace('hover:bg-emerald-500', 'hover:bg-slate-600');
+                icon.setAttribute('data-lucide', 'bell-off');
+                icon.classList.replace('text-white', 'text-rose-400');
+                if(text) text.innerText = 'Notif Mati';
             }
+            lucide.createIcons();
         }
 
         async function requestNotificationPermission() {
-            initAudio(); // Also init audio on this user gesture
+            initAudio(); 
             if (!("Notification" in window)) {
-                alert("Browser Anda tidak mendukung Web Notification.");
+                alert("Browser ini tidak mendukung notifikasi web.");
                 return;
             }
             
-            const permission = await Notification.requestPermission();
-            const btn = document.getElementById('btn-request-notif');
-            
-            if (permission === "granted") {
-                btn.classList.replace('bg-slate-700', 'bg-emerald-600');
-                btn.classList.replace('hover:bg-slate-600', 'hover:bg-emerald-500');
-                btn.innerHTML = `<i data-lucide="bell-check" class="w-4 h-4"></i><span>Notifikasi Aktif</span>`;
-                lucide.createIcons();
-            } else {
-                alert("Izin notifikasi ditolak. Anda hanya akan melihat pop-up di dalam aplikasi.");
+            try {
+                const permission = await Notification.requestPermission();
+                updateNotifUI(permission === "granted");
+                
+                if (permission !== "granted") {
+                    alert("Izin ditolak. Cek pengaturan browser Anda. Untuk iOS, pastikan web sudah ditambahkan ke Layar Utama (Home Screen).");
+                }
+            } catch (e) {
+                // Safari older fallback
+                Notification.requestPermission(function(permission) {
+                    updateNotifUI(permission === "granted");
+                });
             }
         }
 
         function showWebNotification(title, body) {
             if ("Notification" in window && Notification.permission === "granted") {
-                const notif = new Notification(title, {
-                    body: body,
-                    icon: "https://cdn-icons-png.flaticon.com/512/825/825501.png", // Generic alarm icon
-                    requireInteraction: true
-                });
-                
-                notif.onclick = function() {
-                    window.focus();
-                    notif.close();
-                };
+                try {
+                    // Mobile browsers prefer ServiceWorker registrations for notifications if available
+                    // But standard Notification works if app is in foreground or proper PWA on iOS
+                    const notif = new Notification(title, {
+                        body: body,
+                        icon: "https://cdn-icons-png.flaticon.com/512/825/825501.png",
+                        requireInteraction: true,
+                        vibrate: [200, 100, 200, 100, 200] // Vibrate for Android
+                    });
+                    notif.onclick = function() { window.focus(); notif.close(); };
+                } catch(e) {
+                    console.error("Gagal menampilkan OS notifikasi:", e);
+                }
             }
         }
 
         function triggerAlarm(title, message, id) {
-            if (activeAlarmIds.has(id)) return; // Already ringing for this ID
+            if (activeAlarmIds.has(id)) return; 
             activeAlarmIds.add(id);
 
-            // Show UI Modal
             document.getElementById('alarm-title').innerText = title;
             document.getElementById('alarm-message').innerText = message;
             document.getElementById('alarm-modal').classList.remove('hidden');
 
-            // Play Sound & Show OS Notification
             playAlarmSound();
             showWebNotification(title, message);
         }
@@ -404,7 +446,7 @@
         function dismissAlarm() {
             document.getElementById('alarm-modal').classList.add('hidden');
             stopAlarmSound();
-            activeAlarmIds.clear(); // Reset active alarms so they don't ring again immediately
+            activeAlarmIds.clear(); 
         }
 
         function checkAlarms() {
@@ -413,35 +455,26 @@
             const currentMinutes = now.getMinutes().toString().padStart(2, '0');
             const currentTimeStr = `${currentHours}:${currentMinutes}`;
             
-            // Update clock UI
             document.getElementById('current-time').innerText = currentTimeStr;
-
             let stateChanged = false;
 
-            // Check Todos
             todos.forEach(todo => {
                 if (!todo.completed && todo.alarmTime === currentTimeStr && !todo.triggered) {
                     triggerAlarm("Tugas Harus Dikerjakan!", `Tugas: ${todo.text}`, todo.id);
-                    todo.triggered = true;
-                    stateChanged = true;
+                    todo.triggered = true; stateChanged = true;
                 }
-                // Reset trigger if time has passed so it works tomorrow
                 if (todo.alarmTime && todo.alarmTime !== currentTimeStr && todo.triggered) {
-                    todo.triggered = false;
-                    stateChanged = true;
+                    todo.triggered = false; stateChanged = true;
                 }
             });
 
-            // Check Schedule
             schedule.forEach((block, index) => {
                 if (block.alarmTime === currentTimeStr && !block.triggered && block.activity.trim() !== '') {
                     triggerAlarm("Jadwal Tiba!", `Kegiatan: ${block.activity}`, `block-${index}`);
-                    block.triggered = true;
-                    stateChanged = true;
+                    block.triggered = true; stateChanged = true;
                 }
                 if (block.alarmTime && block.alarmTime !== currentTimeStr && block.triggered) {
-                    block.triggered = false;
-                    stateChanged = true;
+                    block.triggered = false; stateChanged = true;
                 }
             });
 
@@ -449,27 +482,21 @@
         }
 
         // --- Initialization ---
-        
         function init() {
             renderTodos();
             renderSchedule();
             
-            // Check permissions status on load to update button UI
             if ("Notification" in window && Notification.permission === "granted") {
-                const btn = document.getElementById('btn-request-notif');
-                btn.classList.replace('bg-slate-700', 'bg-emerald-600');
-                btn.classList.replace('hover:bg-slate-600', 'hover:bg-emerald-500');
-                btn.innerHTML = `<i data-lucide="bell-check" class="w-4 h-4"></i><span>Notifikasi Aktif</span>`;
+                updateNotifUI(true);
             }
 
-            // Start Clock and Alarm Checker
-            setInterval(checkAlarms, 1000); // Check every second to be precise
-            checkAlarms(); // Initial call
+            setInterval(checkAlarms, 1000); 
+            checkAlarms(); 
         }
 
-        // Run on load
         window.addEventListener('DOMContentLoaded', init);
-
     </script>
 </body>
 </html>
+
+
